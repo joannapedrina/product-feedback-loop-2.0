@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechCo Feedback Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; color: #1e293b; }
+
+        /* Top Navigation */
+        .top-nav {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            padding: 0.75rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .logo { color: white; font-size: 1.1rem; font-weight: 700; }
+        .logo span { color: #f59e0b; }
+
+        /* Audience Tabs */
+        .audience-tabs { display: flex; gap: 0.25rem; }
+        .audience-tab {
+            padding: 0.5rem 1rem;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: #94a3b8;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .audience-tab:hover { background: rgba(255,255,255,0.15); color: white; }
+        .audience-tab.active { background: #f59e0b; color: #0f172a; font-weight: 600; }
+        .audience-tab .icon { font-size: 1rem; }
+
+        /* Filter Bar */
+        .filter-bar {
+            background: white;
+            padding: 0.75rem 2rem;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .filter-group { display: flex; align-items: center; gap: 0.5rem; }
+        .filter-label { font-size: 0.7rem; color: #64748b; text-transform: uppercase; font-weight: 600; }
+        .filter-select {
+            padding: 0.4rem 0.75rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            background: white;
+            cursor: pointer;
+            min-width: 120px;
+        }
+        .filter-select:focus { outline: none; border-color: #f59e0b; }
+        .date-range {
+            margin-left: auto;
+            display: flex;
+            gap: 0.5rem;
+        }
+        .date-btn {
+            padding: 0.35rem 0.75rem;
+            border: 1px solid #e2e8f0;
+            background: white;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+        .date-btn.active { background: #0f172a; color: white; border-color: #0f172a; }
+
+        /* Main Container */
+        .main { padding: 1.5rem 2rem; }
+
+        /* View Containers */
+        .view { display: none; }
+        .view.active { display: block; }
+
+        /* Stats Row */
+        .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.25rem;
+            border: 1px solid #e2e8f0;
+        }
+        .stat-card.alert { border-left: 4px solid #ef4444; }
+        .stat-card.success { border-left: 4px solid #10b981; }
+        .stat-card.warning { border-left: 4px solid #f59e0b; }
+        .stat-label { font-size: 0.7rem; color: #64748b; text-transform: uppercase; font-weight: 600; margin-bottom: 0.5rem; }
+        .stat-value { font-size: 1.75rem; font-weight: 700; }
+        .stat-change { font-size: 0.75rem; margin-top: 0.25rem; }
+        .stat-change.up { color: #10b981; }
+        .stat-change.down { color: #ef4444; }
+
+        /* Grid Layouts */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+        @media (max-width: 1200px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+        /* Cards */
+        .card {
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            overflow: hidden;
+        }
+        .card-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .card-header h3 { font-size: 0.9rem; font-weight: 600; }
+        .card-body { padding: 1.25rem; }
+
+        /* Charts */
+        .chart-container { height: 200px; position: relative; }
+        .bar-chart { display: flex; align-items: flex-end; justify-content: space-around; height: 100%; padding-top: 1rem; }
+        .bar-group { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+        .bar {
+            width: 40px;
+            background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+            border-radius: 4px 4px 0 0;
+            transition: all 0.3s;
+            position: relative;
+        }
+        .bar:hover { transform: scaleY(1.02); }
+        .bar-label { font-size: 0.7rem; color: #64748b; }
+        .bar-value { position: absolute; top: -20px; left: 50%; transform: translateX(-50%); font-size: 0.7rem; font-weight: 600; }
+
+        /* Horizontal Bar Chart */
+        .h-bar-chart { display: flex; flex-direction: column; gap: 0.75rem; }
+        .h-bar-row { display: flex; align-items: center; gap: 0.75rem; }
+        .h-bar-label { width: 120px; font-size: 0.8rem; color: #475569; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .h-bar-track { flex: 1; height: 24px; background: #f1f5f9; border-radius: 4px; overflow: hidden; position: relative; }
+        .h-bar-fill { height: 100%; border-radius: 4px; display: flex; align-items: center; justify-content: flex-end; padding-right: 0.5rem; }
+        .h-bar-fill span { font-size: 0.7rem; font-weight: 600; color: white; }
+        .h-bar-fill.critical { background: linear-gradient(90deg, #ef4444 0%, #dc2626 100%); }
+        .h-bar-fill.high { background: linear-gradient(90deg, #f59e0b 0%, #d97706 100%); }
+        .h-bar-fill.medium { background: linear-gradient(90deg, #3b82f6 0%, #2563eb 100%); }
+        .h-bar-fill.low { background: linear-gradient(90deg, #10b981 0%, #059669 100%); }
+        .h-bar-meta { width: 80px; font-size: 0.7rem; color: #64748b; }
+
+        /* Donut Chart */
+        .donut-container { display: flex; align-items: center; gap: 2rem; }
+        .donut { width: 140px; height: 140px; border-radius: 50%; background: conic-gradient(#10b981 0% 35%, #f59e0b 35% 60%, #ef4444 60% 75%, #6366f1 75% 100%); position: relative; }
+        .donut::before { content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 80px; height: 80px; background: white; border-radius: 50%; }
+        .donut-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; }
+        .donut-value { font-size: 1.5rem; font-weight: 700; }
+        .donut-label { font-size: 0.7rem; color: #64748b; }
+        .donut-legend { display: flex; flex-direction: column; gap: 0.5rem; }
+        .legend-item { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; }
+        .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+        /* Feedback List */
+        .feedback-list { max-height: 400px; overflow-y: auto; }
+        .feedback-item {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid #f1f5f9;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .feedback-item:hover { background: #fefce8; }
+        .feedback-item:last-child { border-bottom: none; }
+        .feedback-quote {
+            font-size: 0.875rem;
+            color: #1e293b;
+            margin-bottom: 0.5rem;
+            line-height: 1.4;
+        }
+        .feedback-meta { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+        .feedback-customer { font-weight: 600; font-size: 0.8rem; }
+        .feedback-detail { font-size: 0.7rem; color: #64748b; }
+        .tag {
+            display: inline-block;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.65rem;
+            font-weight: 600;
+        }
+        .tag-request { background: #dcfce7; color: #166534; }
+        .tag-bug { background: #fee2e2; color: #991b1b; }
+        .tag-pain { background: #fef3c7; color: #92400e; }
+        .tag-churn { background: #fce7f3; color: #9d174d; }
+        .tag-praise { background: #dbeafe; color: #1e40af; }
+        .model-tag { background: #f1f5f9; color: #475569; padding: 0.15rem 0.4rem; border-radius: 3px; font-size: 0.65rem; }
+        .region-tag { background: #e0e7ff; color: #3730a3; padding: 0.15rem 0.4rem; border-radius: 3px; font-size: 0.65rem; }
+        .arr-tag { font-size: 0.7rem; color: #059669; font-weight: 600; }
+
+        /* Theme Cards */
+        .theme-list { display: flex; flex-direction: column; gap: 0.75rem; }
+        .theme-card {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 1rem;
+            border-left: 4px solid #f59e0b;
+        }
+        .theme-card.verified { border-left-color: #10b981; }
+        .theme-card.hypothesis { border-left-color: #6366f1; }
+        .theme-title { font-weight: 600; font-size: 0.875rem; margin-bottom: 0.5rem; }
+        .theme-stats { display: flex; gap: 1rem; font-size: 0.75rem; color: #64748b; }
+
+        /* Bug Board */
+        .bug-board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+        .bug-column { background: #f8fafc; border-radius: 8px; padding: 0.75rem; min-height: 300px; }
+        .bug-column-header { font-size: 0.75rem; font-weight: 600; color: #64748b; text-transform: uppercase; margin-bottom: 0.75rem; display: flex; justify-content: space-between; }
+        .bug-card { background: white; border-radius: 6px; padding: 0.75rem; margin-bottom: 0.5rem; border: 1px solid #e2e8f0; font-size: 0.8rem; }
+        .bug-card.sev-critical { border-left: 3px solid #ef4444; }
+        .bug-card.sev-high { border-left: 3px solid #f59e0b; }
+        .bug-card.sev-medium { border-left: 3px solid #3b82f6; }
+        .bug-card.sev-low { border-left: 3px solid #94a3b8; }
+        .bug-title { font-weight: 500; margin-bottom: 0.5rem; }
+        .bug-meta { font-size: 0.7rem; color: #64748b; }
+
+        /* Account Cards */
+        .account-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+        .account-card { background: white; border-radius: 8px; padding: 1rem; border: 1px solid #e2e8f0; }
+        .account-card.at-risk { border-left: 4px solid #ef4444; background: #fef2f2; }
+        .account-card.healthy { border-left: 4px solid #10b981; }
+        .account-name { font-weight: 600; font-size: 0.9rem; margin-bottom: 0.25rem; }
+        .account-detail { font-size: 0.75rem; color: #64748b; margin-bottom: 0.5rem; }
+        .account-feedback { font-size: 0.8rem; color: #475569; font-style: italic; }
+
+        /* Empty State */
+        .empty-state { text-align: center; padding: 3rem; color: #64748b; }
+        .empty-state .icon { font-size: 3rem; margin-bottom: 1rem; }
+
+        /* Coverage Alert */
+        .coverage-alert {
+            background: #fef3c7;
+            border: 1px solid #fcd34d;
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.8rem;
+        }
+        .coverage-alert strong { color: #92400e; }
+
+        /* Trend Indicator */
+        .trend { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.7rem; padding: 0.2rem 0.4rem; border-radius: 4px; }
+        .trend.up { background: #dcfce7; color: #166534; }
+        .trend.down { background: #fee2e2; color: #991b1b; }
+        .trend.flat { background: #f1f5f9; color: #64748b; }
+    </style>
+</head>
+<body>
+    <!-- Top Navigation -->
+    <div class="top-nav">
+        <div class="logo">TechCo <span>Feedback</span></div>
+        <div class="audience-tabs">
+            <button class="audience-tab active" onclick="showView('leadership')">
+                <span class="icon">👔</span> Leadership
+            </button>
+            <button class="audience-tab" onclick="showView('pm')">
+                <span class="icon">📋</span> Product
+            </button>
+            <button class="audience-tab" onclick="showView('engineering')">
+                <span class="icon">⚙️</span> Engineering
+            </button>
+            <button class="audience-tab" onclick="showView('sales')">
+                <span class="icon">💼</span> Sales / CS
+            </button>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+        <div class="filter-group">
+            <span class="filter-label">Product</span>
+            <select class="filter-select" id="filter-product" onchange="applyFilters()">
+                <option value="all">All Products</option>
+                <option value="large">TechCo Pro</option>
+                <option value="small">TechCo Lite</option>
+                <option value="codestral">Codestral</option>
+                <option value="pixtral">Pixtral</option>
+                <option value="embed">TechCo Embed</option>
+                <option value="lechat">Le Chat</option>
+                <option value="api">La Plateforme API</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <span class="filter-label">Region</span>
+            <select class="filter-select" id="filter-region" onchange="applyFilters()">
+                <option value="all">All Regions</option>
+                <option value="france">France</option>
+                <option value="dach">DACH</option>
+                <option value="uk">UK</option>
+                <option value="nordics">Nordics</option>
+                <option value="us">US</option>
+                <option value="apac">APAC</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <span class="filter-label">Industry</span>
+            <select class="filter-select" id="filter-industry" onchange="applyFilters()">
+                <option value="all">All Industries</option>
+                <option value="finance">Finance & Banking</option>
+                <option value="tech">Technology</option>
+                <option value="healthcare">Healthcare</option>
+                <option value="legal">Legal</option>
+                <option value="retail">Retail & CPG</option>
+                <option value="manufacturing">Manufacturing</option>
+                <option value="government">Government</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <span class="filter-label">Tier</span>
+            <select class="filter-select" id="filter-tier" onchange="applyFilters()">
+                <option value="all">All Tiers</option>
+                <option value="enterprise">Enterprise (€200k+)</option>
+                <option value="growth">Growth (€50-200k)</option>
+                <option value="startup">Startup (< €50k)</option>
+            </select>
+        </div>
+        <div class="date-range">
+            <button class="date-btn" onclick="setDateRange('7d')">7D</button>
+            <button class="date-btn active" onclick="setDateRange('30d')">30D</button>
+            <button class="date-btn" onclick="setDateRange('90d')">90D</button>
+            <button class="date-btn" onclick="setDateRange('all')">All</button>
+        </div>
+    </div>
+
+    <div class="main">
+        <!-- LEADERSHIP VIEW -->
+        <div id="leadership" class="view active">
+            <div class="stats-row">
+                <div class="stat-card">
+                    <div class="stat-label">Total Feedback (30d)</div>
+                    <div class="stat-value">127</div>
+                    <div class="stat-change up">↑ 23% vs prev period</div>
+                </div>
+                <div class="stat-card alert">
+                    <div class="stat-label">ARR at Risk</div>
+                    <div class="stat-value">€2.1M</div>
+                    <div class="stat-change down">↑ 4 accounts flagged</div>
+                </div>
+                <div class="stat-card warning">
+                    <div class="stat-label">Themes Needing Decision</div>
+                    <div class="stat-value">3</div>
+                    <div class="stat-change">Verified, awaiting prioritization</div>
+                </div>
+                <div class="stat-card success">
+                    <div class="stat-label">Loop Closed</div>
+                    <div class="stat-value">78%</div>
+                    <div class="stat-change up">↑ 12% vs last month</div>
+                </div>
+            </div>
+
+            <div class="grid-2" style="margin-bottom: 1.5rem;">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Top Themes by ARR Impact</h3>
+                        <span class="trend up">↑ 2 new this week</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="h-bar-chart">
+                            <div class="h-bar-row">
+                                <div class="h-bar-label">Context Window</div>
+                                <div class="h-bar-track">
+                                    <div class="h-bar-fill critical" style="width: 85%;"><span>€1.8M</span></div>
+                                </div>
+                                <div class="h-bar-meta">12 customers</div>
+                            </div>
+                            <div class="h-bar-row">
+                                <div class="h-bar-label">API Latency</div>
+                                <div class="h-bar-track">
+                                    <div class="h-bar-fill high" style="width: 70%;"><span>€1.4M</span></div>
+                                </div>
+                                <div class="h-bar-meta">8 customers</div>
+                            </div>
+                            <div class="h-bar-row">
+                                <div class="h-bar-label">German Quality</div>
+                                <div class="h-bar-track">
+                                    <div class="h-bar-fill medium" style="width: 45%;"><span>€890k</span></div>
+                                </div>
+                                <div class="h-bar-meta">5 customers</div>
+                            </div>
+                            <div class="h-bar-row">
+                                <div class="h-bar-label">Function Calling</div>
+                                <div class="h-bar-track">
+                                    <div class="h-bar-fill medium" style="width: 38%;"><span>€750k</span></div>
+                                </div>
+                                <div class="h-bar-meta">6 customers</div>
+                            </div>
+                            <div class="h-bar-row">
+                                <div class="h-bar-label">Fine-tuning UX</div>
+                                <div class="h-bar-track">
+                                    <div class="h-bar-fill low" style="width: 25%;"><span>€480k</span></div>
+                                </div>
+                                <div class="h-bar-meta">4 customers</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Feedback by Category</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="donut-container">
+                            <div class="donut">
+                                <div class="donut-center">
+                                    <div class="donut-value">127</div>
+                                    <div class="donut-label">Total</div>
+                                </div>
+                            </div>
+                            <div class="donut-legend">
+                                <div class="legend-item"><div class="legend-dot" style="background: #10b981;"></div> Feature Requests (35%)</div>
+                                <div class="legend-item"><div class="legend-dot" style="background: #f59e0b;"></div> Pain Points (25%)</div>
+                                <div class="legend-item"><div class="legend-dot" style="background: #ef4444;"></div> Bugs (15%)</div>
+                                <div class="legend-item"><div class="legend-dot" style="background: #6366f1;"></div> Praise / Wins (25%)</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>Competitive Loss Signals</h3>
+                    <span style="font-size: 0.75rem; color: #64748b;">Last 30 days</span>
+                </div>
+                <div class="card-body">
+                    <div class="h-bar-chart">
+                        <div class="h-bar-row">
+                            <div class="h-bar-label">OpenAI</div>
+                            <div class="h-bar-track">
+                                <div class="h-bar-fill critical" style="width: 60%;"><span>6 mentions</span></div>
+                            </div>
+                            <div class="h-bar-meta">GPT-4 Turbo speed</div>
+                        </div>
+                        <div class="h-bar-row">
+                            <div class="h-bar-label">Anthropic</div>
+                            <div class="h-bar-track">
+                                <div class="h-bar-fill high" style="width: 40%;"><span>4 mentions</span></div>
+                            </div>
+                            <div class="h-bar-meta">Claude context</div>
+                        </div>
+                        <div class="h-bar-row">
+                            <div class="h-bar-label">Cohere</div>
+                            <div class="h-bar-track">
+                                <div class="h-bar-fill medium" style="width: 20%;"><span>2 mentions</span></div>
+                            </div>
+                            <div class="h-bar-meta">Enterprise support</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PM VIEW -->
+        <div id="pm" class="view">
+            <div class="coverage-alert">
+                ⚠️ <strong>Coverage gap:</strong> Only 3 data points from Healthcare (DACH) this month. Pixtral feedback under-represented (2 items).
+            </div>
+
+            <div class="stats-row">
+                <div class="stat-card">
+                    <div class="stat-label">Feedback This Period</div>
+                    <div class="stat-value">127</div>
+                    <div class="stat-change up">↑ 23% vs prev</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Unique Customers</div>
+                    <div class="stat-value">54</div>
+                    <div class="stat-change">42% of enterprise base</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Themes Verified</div>
+                    <div class="stat-value">5</div>
+                    <div class="stat-change">3 ready for prioritization</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Avg. Time to Acknowledge</div>
+                    <div class="stat-value">4.2d</div>
+                    <div class="stat-change down">↓ from 6.1d last month</div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Feedback by Product</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <div class="bar-chart">
+                                <div class="bar-group">
+                                    <div class="bar" style="height: 160px;"><span class="bar-value">42</span></div>
+                                    <span class="bar-label">Large</span>
+                                </div>
+                                <div class="bar-group">
+                                    <div class="bar" style="height: 100px;"><span class="bar-value">26</span></div>
+                                    <span class="bar-label">API</span>
+                                </div>
+                                <div class="bar-group">
+                                    <div class="bar" style="height: 80px;"><span class="bar-value">21</span></div>
+                                    <span class="bar-label">Le Chat</span>
+                                </div>
+                                <div class="bar-group">
+                                    <div class="bar" style="height: 65px;"><span class="bar-value">17</span></div>
+                                    <span class="bar-label">Codestral</span>
+                                </div>
+                                <div class="bar-group">
+                                    <div class="bar" style="height: 50px;"><span class="bar-value">13</span></div>
+                                    <span class="bar-label">Small</span>
+                                </div>
+                                <div class="bar-group">
+                                    <div class="bar" style="height: 30px;"><span class="bar-value">8</span></div>
+                                    <span class="bar-label">Pixtral</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Theme Tracker</h3>
+                        <select class="filter-select" style="min-width: 100px;">
+                            <option>All Status</option>
+                            <option>Hypothesis</option>
+                            <option>Verified</option>
+                            <option>Building</option>
+                        </select>
+                    </div>
+                    <div class="card-body">
+                        <div class="theme-list">
+                            <div class="theme-card verified">
+                                <div class="theme-title">Extended Context Window (128k+)</div>
+                                <div class="theme-stats">
+                                    <span>✅ Verified</span>
+                                    <span>12 customers</span>
+                                    <span>€1.8M ARR</span>
+                                </div>
+                            </div>
+                            <div class="theme-card verified">
+                                <div class="theme-title">Reduce API Latency p95</div>
+                                <div class="theme-stats">
+                                    <span>✅ Verified</span>
+                                    <span>8 customers</span>
+                                    <span>€1.4M ARR</span>
+                                </div>
+                            </div>
+                            <div class="theme-card hypothesis">
+                                <div class="theme-title">Streaming Function Calls</div>
+                                <div class="theme-stats">
+                                    <span>🔬 Hypothesis</span>
+                                    <span>6 customers</span>
+                                    <span>€750k ARR</span>
+                                </div>
+                            </div>
+                            <div class="theme-card hypothesis">
+                                <div class="theme-title">Better German Output Quality</div>
+                                <div class="theme-stats">
+                                    <span>🔬 Verifying</span>
+                                    <span>5 customers</span>
+                                    <span>€890k ARR</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 1.5rem;">
+                <div class="card-header">
+                    <h3>Recent Feedback</h3>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <select class="filter-select" style="min-width: 100px;">
+                            <option>All Types</option>
+                            <option>Requests</option>
+                            <option>Bugs</option>
+                            <option>Pain Points</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="feedback-list">
+                    <div class="feedback-item">
+                        <div class="feedback-quote">"La latence sur TechCo Pro nous tue en production. On voit 3-4 secondes sur certaines requêtes, c'est pas acceptable pour notre use case trading."</div>
+                        <div class="feedback-meta">
+                            <span class="feedback-customer">BNP Paribas</span>
+                            <span class="tag tag-pain">Pain Point</span>
+                            <span class="model-tag">Large</span>
+                            <span class="region-tag">France</span>
+                            <span class="arr-tag">€420k ARR</span>
+                            <span class="feedback-detail">via Slack • 2h ago</span>
+                        </div>
+                    </div>
+                    <div class="feedback-item">
+                        <div class="feedback-quote">"Function calling with streaming would be huge for our trading assistant. Right now we have to wait for the full response."</div>
+                        <div class="feedback-meta">
+                            <span class="feedback-customer">Revolut</span>
+                            <span class="tag tag-request">Request</span>
+                            <span class="model-tag">API</span>
+                            <span class="region-tag">UK</span>
+                            <span class="arr-tag">€280k ARR</span>
+                            <span class="feedback-detail">via Granola • 4h ago</span>
+                        </div>
+                    </div>
+                    <div class="feedback-item">
+                        <div class="feedback-quote">"Die deutsche Sprachqualität hat sich seit dem letzten Update verschlechtert. Grammatikfehler in formellen Dokumenten sind für uns nicht akzeptabel."</div>
+                        <div class="feedback-meta">
+                            <span class="feedback-customer">Siemens</span>
+                            <span class="tag tag-bug">Bug</span>
+                            <span class="model-tag">Large</span>
+                            <span class="region-tag">DACH</span>
+                            <span class="arr-tag">€180k ARR</span>
+                            <span class="feedback-detail">via Support • 6h ago</span>
+                        </div>
+                    </div>
+                    <div class="feedback-item">
+                        <div class="feedback-quote">"We're evaluating renewal options. The 32k context window is limiting our legal document analysis—we need at least 128k to process full contracts."</div>
+                        <div class="feedback-meta">
+                            <span class="feedback-customer">Clifford Chance</span>
+                            <span class="tag tag-churn">Churn Risk</span>
+                            <span class="model-tag">Large</span>
+                            <span class="region-tag">UK</span>
+                            <span class="arr-tag">€520k ARR</span>
+                            <span class="feedback-detail">via QBR • Yesterday</span>
+                        </div>
+                    </div>
+                    <div class="feedback-item">
+                        <div class="feedback-quote">"Le Chat est devenu indispensable pour notre équipe marketing. On l'utilise pour tout maintenant—briefs, social, même les présentations."</div>
+                        <div class="feedback-meta">
+                            <span class="feedback-customer">L'Oréal</span>
+                            <span class="tag tag-praise">Praise</span>
+                            <span class="model-tag">Le Chat</span>
+                            <span class="region-tag">France</span>
+                            <span class="arr-tag">€150k ARR</span>
+                            <span class="feedback-detail">via CS Call • Yesterday</span>
+                        </div>
+                    </div>
+                    <div class="feedback-item">
+                        <div class="feedback-quote">"Codestral is genuinely impressive for our engineering team. Code completion is faster and more accurate than Copilot for our Python stack."</div>
+                        <div class="feedback-meta">
+                            <span class="feedback-customer">Spotify</span>
+                            <span class="tag tag-praise">Praise</span>
+                            <span class="model-tag">Codestral</span>
+                            <span class="region-tag">Nordics</span>
+                            <span class="arr-tag">€340k ARR</span>
+                            <span class="feedback-detail">via Slack • 2 days ago</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ENGINEERING VIEW -->
+        <div id="engineering" class="view">
+            <div class="stats-row">
+                <div class="stat-card alert">
+                    <div class="stat-label">Open Bugs</div>
+                    <div class="stat-value">18</div>
+                    <div class="stat-change">3 critical, 5 high</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Customers Affected</div>
+                    <div class="stat-value">23</div>
+                    <div class="stat-change">€2.4M ARR impacted</div>
+                </div>
+                <div class="stat-card success">
+                    <div class="stat-label">Resolved This Week</div>
+                    <div class="stat-value">7</div>
+                    <div class="stat-change up">↑ from 4 last week</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Avg Resolution Time</div>
+                    <div class="stat-value">3.2d</div>
+                    <div class="stat-change down">↓ from 5.1d</div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-bottom: 1.5rem;">
+                <div class="card-header">
+                    <h3>Bug Board</h3>
+                    <div style="display: flex; gap: 0.5rem; align-items: center;">
+                        <span style="font-size: 0.7rem; color: #64748b;">Filter:</span>
+                        <select class="filter-select" style="min-width: 80px;">
+                            <option>All</option>
+                            <option>Critical</option>
+                            <option>High</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="bug-board">
+                        <div class="bug-column">
+                            <div class="bug-column-header">
+                                <span>Open</span>
+                                <span style="background: #fee2e2; padding: 0.1rem 0.4rem; border-radius: 4px; color: #991b1b;">8</span>
+                            </div>
+                            <div class="bug-card sev-critical">
+                                <div class="bug-title">German output quality regression</div>
+                                <div class="bug-meta">Critical • 5 customers • Siemens, BMW</div>
+                            </div>
+                            <div class="bug-card sev-high">
+                                <div class="bug-title">API timeout on long prompts (>8k)</div>
+                                <div class="bug-meta">High • 3 customers • BNP, Revolut</div>
+                            </div>
+                            <div class="bug-card sev-medium">
+                                <div class="bug-title">Le Chat session persistence</div>
+                                <div class="bug-meta">Medium • 2 customers</div>
+                            </div>
+                        </div>
+                        <div class="bug-column">
+                            <div class="bug-column-header">
+                                <span>In Progress</span>
+                                <span style="background: #fef3c7; padding: 0.1rem 0.4rem; border-radius: 4px; color: #92400e;">4</span>
+                            </div>
+                            <div class="bug-card sev-critical">
+                                <div class="bug-title">Rate limiter incorrect on batch</div>
+                                <div class="bug-meta">Critical • 2 customers • @marie</div>
+                            </div>
+                            <div class="bug-card sev-high">
+                                <div class="bug-title">Embed model dimension mismatch</div>
+                                <div class="bug-meta">High • 1 customer • @lucas</div>
+                            </div>
+                        </div>
+                        <div class="bug-column">
+                            <div class="bug-column-header">
+                                <span>In Review</span>
+                                <span style="background: #dbeafe; padding: 0.1rem 0.4rem; border-radius: 4px; color: #1e40af;">3</span>
+                            </div>
+                            <div class="bug-card sev-high">
+                                <div class="bug-title">JSON mode schema validation</div>
+                                <div class="bug-meta">High • PR #1847 • @thomas</div>
+                            </div>
+                            <div class="bug-card sev-medium">
+                                <div class="bug-title">Codestral completion truncation</div>
+                                <div class="bug-meta">Medium • PR #1852</div>
+                            </div>
+                        </div>
+                        <div class="bug-column">
+                            <div class="bug-column-header">
+                                <span>Resolved (7d)</span>
+                                <span style="background: #dcfce7; padding: 0.1rem 0.4rem; border-radius: 4px; color: #166534;">7</span>
+                            </div>
+                            <div class="bug-card sev-critical">
+                                <div class="bug-title">Memory leak in streaming</div>
+                                <div class="bug-meta">Shipped • 4 customers notified</div>
+                            </div>
+                            <div class="bug-card sev-high">
+                                <div class="bug-title">Auth token refresh race</div>
+                                <div class="bug-meta">Shipped • 2 customers notified</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Bugs by Component</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="h-bar-chart">
+                            <div class="h-bar-row">
+                                <div class="h-bar-label">API Gateway</div>
+                                <div class="h-bar-track">
+                                    <div class="h-bar-fill critical" style="width: 70%;"><span>7</span></div>
+                                </div>
+                            </div>
+                            <div class="h-bar-row">
+                                <div class="h-bar-label">Model Inference</div>
+                                <div class="h-bar-track">
+                                    <div class="h-bar-fill high" style="width: 50%;"><span>5</span></div>
+                                </div>
+                            </div>
+                            <div class="h-bar-row">
+                                <div class="h-bar-label">Le Chat Frontend</div>
+                                <div class="h-bar-track">
+                                    <div class="h-bar-fill medium" style="width: 30%;"><span>3</span></div>
+                                </div>
+                            </div>
+                            <div class="h-bar-row">
+                                <div class="h-bar-label">Fine-tuning</div>
+                                <div class="h-bar-track">
+                                    <div class="h-bar-fill low" style="width: 20%;"><span>2</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Technical Requests</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="theme-list">
+                            <div class="theme-card">
+                                <div class="theme-title">Streaming function calls</div>
+                                <div class="theme-stats">
+                                    <span>6 requests</span>
+                                    <span>Fintech use case</span>
+                                </div>
+                            </div>
+                            <div class="theme-card">
+                                <div class="theme-title">Batch API for embeddings</div>
+                                <div class="theme-stats">
+                                    <span>4 requests</span>
+                                    <span>RAG pipelines</span>
+                                </div>
+                            </div>
+                            <div class="theme-card">
+                                <div class="theme-title">Logprobs on completions</div>
+                                <div class="theme-stats">
+                                    <span>3 requests</span>
+                                    <span>Evals & testing</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SALES/CS VIEW -->
+        <div id="sales" class="view">
+            <div class="stats-row">
+                <div class="stat-card alert">
+                    <div class="stat-label">At-Risk Accounts</div>
+                    <div class="stat-value">4</div>
+                    <div class="stat-change">€2.1M ARR at risk</div>
+                </div>
+                <div class="stat-card success">
+                    <div class="stat-label">Expansion Signals</div>
+                    <div class="stat-value">6</div>
+                    <div class="stat-change up">3 in active conversations</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Features Shipped for Customers</div>
+                    <div class="stat-value">3</div>
+                    <div class="stat-change">This month</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Pending Requests</div>
+                    <div class="stat-value">12</div>
+                    <div class="stat-change">4 in progress</div>
+                </div>
+            </div>
+
+            <div class="grid-2" style="margin-bottom: 1.5rem;">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>At-Risk Accounts</h3>
+                        <span class="tag tag-churn">Action Required</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="account-grid">
+                            <div class="account-card at-risk">
+                                <div class="account-name">Clifford Chance</div>
+                                <div class="account-detail">Legal • UK • €520k ARR • Renews in 45 days</div>
+                                <div class="account-feedback">"32k context not enough for full contract analysis"</div>
+                            </div>
+                            <div class="account-card at-risk">
+                                <div class="account-name">Deutsche Bank</div>
+                                <div class="account-detail">Finance • DACH • €680k ARR • Usage -35%</div>
+                                <div class="account-feedback">"Evaluating Claude for German compliance docs"</div>
+                            </div>
+                            <div class="account-card at-risk">
+                                <div class="account-name">Philips Healthcare</div>
+                                <div class="account-detail">Healthcare • Nordics • €420k ARR • Support escalation</div>
+                                <div class="account-feedback">"HIPAA compliance questions unresolved"</div>
+                            </div>
+                            <div class="account-card at-risk">
+                                <div class="account-name">Carrefour</div>
+                                <div class="account-detail">Retail • France • €290k ARR • Champion left</div>
+                                <div class="account-feedback">"New CTO reviewing all AI vendors"</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Expansion Opportunities</h3>
+                        <span class="tag tag-praise">High Potential</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="account-grid">
+                            <div class="account-card healthy">
+                                <div class="account-name">L'Oréal</div>
+                                <div class="account-detail">Retail • France • €150k ARR • Usage +120%</div>
+                                <div class="account-feedback">"Marketing team wants to expand to global"</div>
+                            </div>
+                            <div class="account-card healthy">
+                                <div class="account-name">Spotify</div>
+                                <div class="account-detail">Tech • Nordics • €340k ARR • New use case</div>
+                                <div class="account-feedback">"Engineering wants Codestral for all teams"</div>
+                            </div>
+                            <div class="account-card healthy">
+                                <div class="account-name">BNP Paribas</div>
+                                <div class="account-detail">Finance • France • €420k ARR • Department expansion</div>
+                                <div class="account-feedback">"Risk team interested after trading success"</div>
+                            </div>
+                            <div class="account-card healthy">
+                                <div class="account-name">LVMH</div>
+                                <div class="account-detail">Retail • France • €180k ARR • Multi-brand</div>
+                                <div class="account-feedback">"Dior and Sephora teams requesting access"</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>Feature Status for My Accounts</h3>
+                    <span style="font-size: 0.75rem; color: #64748b;">Track requests from your customers</span>
+                </div>
+                <div class="card-body">
+                    <div class="h-bar-chart" style="gap: 1rem;">
+                        <div class="h-bar-row">
+                            <div class="h-bar-label" style="width: 180px;">Extended context (128k)</div>
+                            <div class="h-bar-track">
+                                <div class="h-bar-fill high" style="width: 75%; background: linear-gradient(90deg, #f59e0b 0%, #10b981 75%);"><span>In Progress</span></div>
+                            </div>
+                            <div class="h-bar-meta" style="width: 120px;">ETA: Q1 • 12 customers</div>
+                        </div>
+                        <div class="h-bar-row">
+                            <div class="h-bar-label" style="width: 180px;">German quality fix</div>
+                            <div class="h-bar-track">
+                                <div class="h-bar-fill medium" style="width: 40%;"><span>Testing</span></div>
+                            </div>
+                            <div class="h-bar-meta" style="width: 120px;">ETA: 2 weeks • 5 customers</div>
+                        </div>
+                        <div class="h-bar-row">
+                            <div class="h-bar-label" style="width: 180px;">Streaming function calls</div>
+                            <div class="h-bar-track">
+                                <div class="h-bar-fill low" style="width: 20%;"><span>Planned</span></div>
+                            </div>
+                            <div class="h-bar-meta" style="width: 120px;">ETA: Q2 • 6 customers</div>
+                        </div>
+                        <div class="h-bar-row">
+                            <div class="h-bar-label" style="width: 180px;">HIPAA compliance docs</div>
+                            <div class="h-bar-track">
+                                <div class="h-bar-fill critical" style="width: 10%;"><span>Backlog</span></div>
+                            </div>
+                            <div class="h-bar-meta" style="width: 120px;">Not scheduled • 3 customers</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 1.5rem;">
+                <div class="card-header">
+                    <h3>Recent Wins to Share</h3>
+                    <span style="font-size: 0.75rem; color: #64748b;">Use in pitches and renewals</span>
+                </div>
+                <div class="feedback-list" style="max-height: 250px;">
+                    <div class="feedback-item">
+                        <div class="feedback-quote">"Codestral has reduced our code review time by 40%. The team actually enjoys using it."</div>
+                        <div class="feedback-meta">
+                            <span class="feedback-customer">Spotify</span>
+                            <span class="tag tag-praise">Success Story</span>
+                            <span class="model-tag">Codestral</span>
+                            <span class="region-tag">Nordics</span>
+                        </div>
+                    </div>
+                    <div class="feedback-item">
+                        <div class="feedback-quote">"Le Chat is now our default tool for first drafts. Marketing productivity is up 25%."</div>
+                        <div class="feedback-meta">
+                            <span class="feedback-customer">L'Oréal</span>
+                            <span class="tag tag-praise">Success Story</span>
+                            <span class="model-tag">Le Chat</span>
+                            <span class="region-tag">France</span>
+                        </div>
+                    </div>
+                    <div class="feedback-item">
+                        <div class="feedback-quote">"The trading desk integration went live in 3 weeks. Faster than any AI vendor we've worked with."</div>
+                        <div class="feedback-meta">
+                            <span class="feedback-customer">BNP Paribas</span>
+                            <span class="tag tag-praise">Success Story</span>
+                            <span class="model-tag">API</span>
+                            <span class="region-tag">France</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showView(viewId) {
+            // Update tabs
+            document.querySelectorAll('.audience-tab').forEach(tab => tab.classList.remove('active'));
+            event.target.closest('.audience-tab').classList.add('active');
+
+            // Update views
+            document.querySelectorAll('.view').forEach(view => view.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+        }
+
+        function setDateRange(range) {
+            document.querySelectorAll('.date-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            applyFilters();
+        }
+
+        function applyFilters() {
+            const product = document.getElementById('filter-product').value;
+            const region = document.getElementById('filter-region').value;
+            const industry = document.getElementById('filter-industry').value;
+            const tier = document.getElementById('filter-tier').value;
+
+            // In a real app, this would filter the data
+            console.log('Filters applied:', { product, region, industry, tier });
+
+            // Visual feedback
+            const filterBar = document.querySelector('.filter-bar');
+            filterBar.style.background = '#fefce8';
+            setTimeout(() => {
+                filterBar.style.background = 'white';
+            }, 200);
+        }
+    </script>
+</body>
+</html>
